@@ -1,13 +1,18 @@
 <?php
-require_once __DIR__ . '/../config/Database.php'; // Ajusta la ruta si tu archivo de conexión se encuentra en otra carpeta
+// models/EstadoDetallePedido.php
+
+// Requerir los modelos relacionados utilizando require_once
+require_once __DIR__ . '/Pedido.php';
+require_once __DIR__ . '/Producto.php';
 
 /**
- * Clase Modelo/DAO para la gestión de Detalle de Pedidos utilizando PDO.
+ * Modelo para la gestión de detalles de pedidos utilizando PDO y Consultas Preparadas
  */
 class EstadoDetallePedido {
-    private $conexion;
-    
-    // Propiedades correspondientes a los campos de la tabla y vistas
+    private $conn;
+    private $table = 'estadodetalle_pedido';
+
+    // Propiedades del modelo correspondientes a la entidad
     public $id_detalle;
     public $id_pedido;
     public $id_producto;
@@ -15,146 +20,142 @@ class EstadoDetallePedido {
     public $precio;
 
     /**
-     * Constructor que inicializa automáticamente la conexión PDO si no se pasa una activa,
-     * o acepta una conexión existente por inyección de dependencias.
-     * @param PDO|null $dbConexion
+     * Constructor que recibe la conexión PDO a la base de datos MySQL
+     * @param PDO $db
      */
-    public function __construct($dbConexion = null) {
-        if ($dbConexion instanceof PDO) {
-            $this->conexion = $dbConexion;
-        } else {
-            // Se asume que database.php retorna o define una instancia de PDO llamada $pdo o similar
-            global $pdo; 
-            if (isset($pdo)) {
-                $this->conexion = $pdo;
-            } else {
-                // Instancia directa en caso de que la conexión se maneje mediante una clase o función global
-                $database = new Database();
-                $this->conexion = $database->getConnection();
-            }
-        }
+    public function __construct($db) {
+        $this->conn = $db;
     }
 
     /**
-     * CREATE: Inserta un nuevo registro de detalle de pedido
-     * @return bool True si se insertó correctamente, False en caso contrario.
-     */
-    public function insertar() {
-        try {
-            $sql = "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio) VALUES (:id_pedido, :id_producto, :cantidad, :precio)";
-            $stmt = $this->conexion->prepare($sql);
-            
-            return $stmt->execute([
-                ':id_pedido' => $this->id_pedido,
-                ':id_producto' => $this->id_producto,
-                ':cantidad' => $this->cantidad,
-                ':precio' => $this->precio
-            ]);
-        } catch (PDOException $e) {
-            error_log("Error al insertar detalle de pedido: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * READ: Obtiene todos los detalles de pedidos incluyendo el nombre del producto
-     * @return array Arreglo asociativo con todos los registros.
+     * READ (Todos): Obtiene la lista completa de detalles con información relacionada de productos
+     * @return array
      */
     public function obtenerTodos() {
-        try {
-            $sql = "SELECT d.id_detalle, d.id_pedido, d.id_producto, p.nombre AS nombre_producto, d.cantidad, d.precio 
-                    FROM detalle_pedido d 
-                    INNER JOIN productos p ON d.id_producto = p.id_producto"; // Ajusta 'id_producto' o 'id' según tu tabla de productos
-            
-            $stmt = $this->conexion->query($sql);
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            error_log("Error al obtener detalles de pedidos: " . $e->getMessage());
-            return [];
-        }
+        $query = "SELECT d.*, p.nombre as producto_nombre, p.imagen 
+                  FROM " . $this->table . " d
+                  LEFT JOIN productos p ON d.id_producto = p.id_producto";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute();
+        
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
-     * READ: Obtiene un detalle de pedido específico por su ID principal incluyendo el nombre del producto
+     * READ (Uno): Obtiene un registro específico mediante su ID usando una consulta preparada
      * @param int $id_detalle
-     * @return array|false Arreglo asociativo con los datos del registro o false si no existe.
+     * @return array|false
      */
     public function obtenerPorId($id_detalle) {
-        try {
-            $sql = "SELECT d.id_detalle, d.id_pedido, d.id_producto, p.nombre AS nombre_producto, d.cantidad, d.precio 
-                    FROM detalle_pedido d 
-                    INNER JOIN productos p ON d.id_producto = p.id_producto 
-                    WHERE d.id_detalle = :id_detalle";
-            
-            $stmt = $this->conexion->prepare($sql);
-            $stmt->execute([':id_detalle' => $id_detalle]);
-            
-            return $stmt->fetch(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            error_log("Error al obtener detalle de pedido por ID: " . $e->getMessage());
-            return false;
-        }
+        $query = "SELECT d.*, p.nombre as producto_nombre, p.imagen 
+                  FROM " . $this->table . " d
+                  LEFT JOIN productos p ON d.id_producto = p.id_producto
+                  WHERE d.id_detalle = :id_detalle LIMIT 1";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':id_detalle', $id_detalle, PDO::PARAM_INT);
+        $stmt->execute();
+        
+        return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
     /**
-     * READ: Obtiene todos los detalles asociados a un número de pedido específico con el nombre del producto
+     * READ (Por Pedido): Obtiene todos los detalles asociados a un ID de pedido en particular
      * @param int $id_pedido
      * @return array
      */
     public function obtenerPorPedido($id_pedido) {
-        try {
-            $sql = "SELECT d.id_detalle, d.id_pedido, d.id_producto, p.nombre AS nombre_producto, d.cantidad, d.precio 
-                    FROM detalle_pedido d 
-                    INNER JOIN productos p ON d.id_producto = p.id_producto 
-                    WHERE d.id_pedido = :id_pedido";
-            
-            $stmt = $this->conexion->prepare($sql);
-            $stmt->execute([':id_pedido' => $id_pedido]);
-            
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            error_log("Error al obtener detalles por ID de pedido: " . $e->getMessage());
-            return [];
-        }
+        $query = "SELECT d.*, p.nombre as producto_nombre, p.imagen 
+                  FROM " . $this->table . " d
+                  LEFT JOIN productos p ON d.id_producto = p.id_producto
+                  WHERE d.id_pedido = :id_pedido";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':id_pedido', $id_pedido, PDO::PARAM_INT);
+        $stmt->execute();
+        
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
-     * UPDATE: Actualiza los datos de un detalle de pedido existente
-     * @return bool True si se actualizó con éxito, False de lo contrario.
+     * CREATE: Inserta un nuevo registro de detalle de pedido de forma segura contra SQL Injection
+     * @return bool
+     */
+    public function insertar() {
+        $query = "INSERT INTO " . $this->table . " (id_pedido, id_producto, cantidad, precio) 
+                  VALUES (:id_pedido, :id_producto, :cantidad, :precio)";
+        
+        $stmt = $this->conn->prepare($query);
+
+        // Sanitización y limpieza de parámetros de entrada
+        $this->id_pedido   = intval($this->id_pedido);
+        $this->id_producto = intval($this->id_producto);
+        $this->cantidad    = intval($this->cantidad);
+        $this->precio      = floatval($this->precio);
+
+        // Enlace de parámetros seguros con tipos de datos definidos
+        $stmt->bindParam(':id_pedido', $this->id_pedido, PDO::PARAM_INT);
+        $stmt->bindParam(':id_producto', $this->id_producto, PDO::PARAM_INT);
+        $stmt->bindParam(':cantidad', $this->cantidad, PDO::PARAM_INT);
+        $stmt->bindParam(':precio', $this->precio);
+
+        if ($stmt->execute()) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * UPDATE: Actualiza un registro existente mediante una consulta preparada
+     * @return bool
      */
     public function actualizar() {
-        try {
-            $sql = "UPDATE detalle_pedido SET id_pedido = :id_pedido, id_producto = :id_producto, cantidad = :cantidad, precio = :precio WHERE id_detalle = :id_detalle";
-            $stmt = $this->conexion->prepare($sql);
-            
-            return $stmt->execute([
-                ':id_pedido' => $this->id_pedido,
-                ':id_producto' => $this->id_producto,
-                ':cantidad' => $this->cantidad,
-                ':precio' => $this->precio,
-                ':id_detalle' => $this->id_detalle
-            ]);
-        } catch (PDOException $e) {
-            error_log("Error al actualizar detalle de pedido: " . $e->getMessage());
-            return false;
+        $query = "UPDATE " . $this->table . " 
+                  SET id_pedido = :id_pedido, 
+                      id_producto = :id_producto, 
+                      cantidad = :cantidad, 
+                      precio = :precio 
+                  WHERE id_detalle = :id_detalle";
+
+        $stmt = $this->conn->prepare($query);
+
+        // Limpieza y tipado seguro
+        $this->id_pedido   = intval($this->id_pedido);
+        $this->id_producto = intval($this->id_producto);
+        $this->cantidad    = intval($this->cantidad);
+        $this->precio      = floatval($this->precio);
+        $this->id_detalle  = intval($this->id_detalle);
+
+        // Enlace seguro de parámetros
+        $stmt->bindParam(':id_pedido', $this->id_pedido, PDO::PARAM_INT);
+        $stmt->bindParam(':id_producto', $this->id_producto, PDO::PARAM_INT);
+        $stmt->bindParam(':cantidad', $this->cantidad, PDO::PARAM_INT);
+        $stmt->bindParam(':precio', $this->precio);
+        $stmt->bindParam(':id_detalle', $this->id_detalle, PDO::PARAM_INT);
+
+        if ($stmt->execute()) {
+            return true;
         }
+        return false;
     }
 
     /**
-     * DELETE: Elimina un registro de detalle de pedido por su ID
+     * DELETE: Elimina un registro de detalle de pedido de forma segura por su ID
      * @param int $id_detalle
-     * @return bool True si se eliminó con éxito, False de lo contrario.
+     * @return bool
      */
     public function eliminar($id_detalle) {
-        try {
-            $sql = "DELETE FROM detalle_pedido WHERE id_detalle = :id_detalle";
-            $stmt = $this->conexion->prepare($sql);
-            
-            return $stmt->execute([':id_detalle' => $id_detalle]);
-        } catch (PDOException $e) {
-            error_log("Error al eliminar detalle de pedido: " . $e->getMessage());
-            return false;
+        $query = "DELETE FROM " . $this->table . " WHERE id_detalle = :id_detalle";
+        
+        $stmt = $this->conn->prepare($query);
+        $id_detalle = intval($id_detalle);
+        $stmt->bindParam(':id_detalle', $id_detalle, PDO::PARAM_INT);
+
+        if ($stmt->execute()) {
+            return true;
         }
+        return false;
     }
 }
 ?>

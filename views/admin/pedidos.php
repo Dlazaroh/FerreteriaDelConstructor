@@ -269,28 +269,8 @@ include_once __DIR__ . '/../layouts/header.php';
     </div>
 </div>
 
-<!-- Scripts de control para las ventanas modales -->
-<script>
-function abrirModalCrearPedido() {
-    document.getElementById('modal-crear-pedido').style.display = 'flex';
-}
-
-function cerrarModalCrearPedido() {
-    document.getElementById('modal-crear-pedido').style.display = 'none';
-}
-
-function abrirModalEstado(pedido) {
-    document.getElementById('edit-pedido-id').value = pedido.id_pedido;
-    document.getElementById('edit-pedido-estado').value = pedido.estado;
-    document.getElementById('modal-pedido-info').innerText = `Pedido #${pedido.id_pedido} - Cliente: ${pedido.cliente || 'N/A'}`;
-    
-    document.getElementById('modal-estado').style.display = 'flex';
-}
-
-function cerrarModalEstado() {
-    document.getElementById('modal-estado').style.display = 'none';
-}
-</script>
+<!-- Conexión con app.js general para el carrito -->
+<script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 
 <?php 
 // Incluir el pie de página centralizado

@@ -6,8 +6,13 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../../config/config.php';
 
-$es_admin = isset($_SESSION['tipo_usuario']) && $_SESSION['tipo_usuario'] === 'admin';
-$usuario_autenticado = isset($_SESSION['usuario']);
+// Obtener de forma segura los datos de la sesión actual
+$tipo_usuario = $_SESSION['tipo_usuario'] ?? null;
+$nombre_usuario = $_SESSION['usuario'] ?? null;
+
+$es_admin = ($tipo_usuario === 'admin');
+$es_cliente = ($tipo_usuario === 'cliente' && !empty($nombre_usuario));
+$usuario_autenticado = !empty($nombre_usuario);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -24,7 +29,7 @@ $usuario_autenticado = isset($_SESSION['usuario']);
         <div class="nav-container container" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem;">
             
             <!-- Logo y Enlace Principal -->
-            <a href="<?= BASE_URL; ?>views/index.php" class="logo" style="color: white; text-decoration: none; font-weight: bold; font-size: 1.25rem;">
+            <a href="<?= BASE_URL; ?>index.php" class="logo" style="color: white; text-decoration: none; font-weight: bold; font-size: 1.25rem;">
                 Ferretería del Constructor
             </a>
 
@@ -43,24 +48,27 @@ $usuario_autenticado = isset($_SESSION['usuario']);
                     <a href="<?= BASE_URL; ?>views/admin/pedidos.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Pedidos</a>
                     <a href="<?= BASE_URL; ?>views/admin/listaDeseos.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Lista de deseos</a>
 
+                <?php elseif ($es_cliente): ?>
+                    <!-- ========================================== -->
+                    <!-- MENÚ EXCLUSIVO PARA CLIENTES AUTENTICADOS  -->
+                    <!-- ========================================== -->
+                    <a href="<?= BASE_URL; ?>views/clientes/index.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Catálogo</a>
+                    <a href="<?= BASE_URL; ?>views/clientes/pedidos.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Mis Pedidos</a>
+                    <a href="<?= BASE_URL; ?>views/clientes/carrito.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Carrito (<span id="contador-carrito">0</span>)</a>
+                    <a href="<?= BASE_URL; ?>views/clientes/ListaDeseos.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Lista de Deseos</a>
+                    <a href="<?= BASE_URL; ?>views/clientes/resenas.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Reseñas</a>
+
                 <?php else: ?>
                     <!-- ========================================== -->
-                    <!-- MENÚ PARA CLIENTES / PÚBLICO GENERAL       -->
+                    <!-- MENÚ PARA VISITANTES / PÚBLICO GENERAL     -->
                     <!-- ========================================== -->
                     <a href="<?= BASE_URL; ?>index.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Inicio</a>
-                    <a href="<?= BASE_URL; ?>views/clientes/carrito.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Carrito (<span id="contador-carrito">0</span>)</a>
-                    <?php if ($usuario_autenticado): ?>
-                        <a href="<?= BASE_URL; ?>views/clientes/index.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Catálogo</a>
-                        <a href="<?= BASE_URL; ?>views/clientes/pedidos.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Mis Pedidos</a>
-                        <a href="<?= BASE_URL; ?>views/clientes/ListaDeseos.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Lista de Deseos</a>
-                        <a href="<?= BASE_URL; ?>views/clientes/resenas.php" style="color: #f8fafc; text-decoration: none; font-size: 0.9rem;">Reseñas</a>
-                    <?php endif; ?>
                 <?php endif; ?>
 
                 <!-- Acciones de Sesión Generales -->
                 <div style="border-left: 1px solid #334155; padding-left: 1rem; display: flex; gap: 0.75rem; align-items: center;">
                     <?php if ($usuario_autenticado): ?>
-                        <span style="color: #94a3b8; font-size: 0.85rem;">Hola, <strong><?= htmlspecialchars($_SESSION['usuario']); ?></strong></span>
+                        <span style="color: #94a3b8; font-size: 0.85rem;">Hola, <strong><?= htmlspecialchars($nombre_usuario); ?></strong></span>
                         <a href="<?= BASE_URL; ?>views/usuarios.php?action=logout" style="color: #fca5a5; text-decoration: none; font-size: 0.85rem;">Salir</a>
                     <?php else: ?>
                         <a href="<?= BASE_URL; ?>views/usuarios.php?action=login" style="color: #f8fafc; text-decoration: none; font-size: 0.85rem;">Iniciar Sesión</a>

@@ -38,7 +38,7 @@ class ListaDeseo {
                   FROM " . $this->table_name . " w
                   INNER JOIN usuarios u ON w.id_usuario = u.id_usuario
                   INNER JOIN productos p ON w.id_producto = p.id_producto
-                  ORDER BY w.id_wishlist DESC";
+                  ORDER BY w.id_wishlist ASC";
 
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
@@ -57,7 +57,7 @@ class ListaDeseo {
                   INNER JOIN usuarios u ON w.id_usuario = u.id_usuario
                   INNER JOIN productos p ON w.id_producto = p.id_producto
                   WHERE w.id_usuario = ?
-                  ORDER BY w.id_wishlist DESC";
+                  ORDER BY w.id_wishlist ASC";
 
         $stmt = $this->conn->prepare($query);
         $stmt->execute([$id_usuario]);

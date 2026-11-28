@@ -342,34 +342,8 @@ include_once __DIR__ . '/../layouts/header.php';
     </div>
 </div>
 
-<!-- Scripts de control visual -->
-<script>
-function toggleFormularioNuevoUsuario() {
-    const contenedor = document.getElementById('form-nuevo-usuario');
-    if (contenedor.style.display === 'none') {
-        contenedor.style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-        contenedor.style.display = 'none';
-    }
-}
-
-function abrirModalEditarUsuario(usuario) {
-    document.getElementById('edit-usr-id').value = usuario.id_usuario;
-    document.getElementById('edit-usr-nombre').value = usuario.nombre;
-    document.getElementById('edit-usr-apellido').value = usuario.apellido;
-    document.getElementById('edit-usr-correo').value = usuario.correo;
-    document.getElementById('edit-usr-telefono').value = usuario.telefono || '';
-    document.getElementById('edit-usr-direccion').value = usuario.direccion || '';
-    document.getElementById('edit-usr-tipo').value = usuario.tipo_usuario;
-    
-    document.getElementById('modal-editar-usuario').style.display = 'flex';
-}
-
-function cerrarModalEditarUsuario() {
-    document.getElementById('modal-editar-usuario').style.display = 'none';
-}
-</script>
+<!-- Conexión con app.js general para el carrito -->
+<script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 
 <?php 
 // Incluir el pie de página centralizado

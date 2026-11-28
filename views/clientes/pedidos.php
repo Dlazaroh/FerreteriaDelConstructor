@@ -19,17 +19,53 @@ require_once __DIR__ . '/../../controllers/PedidosController.php';
 
 $pedidosController = new PedidosController();
 
-// Identificar si se está viendo el detalle de un pedido específico del cliente
-$id_pedido = isset($_GET['id']) ? intval($_GET['id']) : null;
-
 // Obtener el ID del usuario cliente logueado actualmente desde la sesión
 $id_usuario_actual = $_SESSION['id_usuario'] ?? $_SESSION['user_id'] ?? null;
+
+// ==========================================
+// PROCESAR CHECKOUT / REGISTRO DE NUEVO PEDIDO
+// ==========================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion']) && $_POST['accion'] === 'registrar_pedido') {
+    $carritoJson = $_POST['carrito_data'] ?? '[]';
+    $itemsCarrito = json_decode($carritoJson, true);
+
+    if (!empty($itemsCarrito) && $id_usuario_actual) {
+        // Calcular el total general sumando (precio * cantidad) de cada ítem
+        $totalGeneral = 0;
+        foreach ($itemsCarrito as $item) {
+            $precio = floatval($item['precio'] ?? 0);
+            $cantidad = intval($item['cantidad'] ?? 1);
+            $totalGeneral += ($precio * $cantidad);
+        }
+
+        $datosPedido = [
+            'id_usuario' => intval($id_usuario_actual),
+            'total' => $totalGeneral
+        ];
+
+        // Crear el pedido en la base de datos y descontar el stock de los productos
+        $resultadoCreacion = $pedidosController->crearPedido($datosPedido, $itemsCarrito);
+
+        // Redirigir de manera limpia para evitar reenvíos de formularios (POST-Redirect-Get)
+        header("Location: " . BASE_URL . "views/clientes/pedidos.php?exito=1");
+        exit();
+    }
+}
+
+// Identificar si se está viendo el detalle de un pedido específico del cliente
+$id_pedido = isset($_GET['id']) ? intval($_GET['id']) : null;
 
 // Incluir el encabezado centralizado
 include_once __DIR__ . '/../layouts/header.php';
 ?>
 
 <main class="container" style="max-width: 1200px; margin: 2rem auto; padding: 0 1rem;">
+    <?php if (isset($_GET['exito']) && $_GET['exito'] == '1'): ?>
+        <div style="background: #dcfce7; border: 1px solid #bbf7d0; color: #166534; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; text-align: center; font-weight: 500;">
+            ¡Compra realizada con éxito! Se ha generado tu nuevo pedido con la fecha de hoy.
+        </div>
+    <?php endif; ?>
+
     <?php if ($id_pedido): ?>
         <!-- ========================================== -->
         <!-- VISTA DETALLE DE UN PEDIDO DEL CLIENTE     -->
@@ -49,7 +85,7 @@ include_once __DIR__ . '/../layouts/header.php';
                         <h1 style="margin: 0.5rem 0 0 0; font-size: 1.75rem; color: #111827;">Detalle de mi Compra</h1>
                     </div>
                     <div style="text-align: right;">
-                        <p style="margin: 0; font-size: 0.85rem; color: #6b7280;">Fecha: <?= $pedidoDetalle['fecha_creacion'] ?? $pedidoDetalle['fecha'] ?? 'N/D'; ?></p>
+                        <p style="margin: 0; font-size: 0.85rem; color: #6b7280;">Fecha: <?= $pedidoDetalle['fecha_creacion'] ?? $pedidoDetalle['fecha'] ?? date('Y-m-d H:i:s'); ?></p>
                         <span style="display: inline-block; margin-top: 0.25rem; background: #fef3c7; color: #92400e; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Estado: <?= htmlspecialchars($pedidoDetalle['estado']); ?></span>
                     </div>
                 </div>
@@ -90,7 +126,7 @@ include_once __DIR__ . '/../layouts/header.php';
         
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
             <?php 
-            // Obtener únicamente los pedidos del cliente autenticado actual
+            // Obtener únicamente los pedidos del cliente autenticado actual ordenados por fecha descendente
             $listaPedidos = $pedidosController->listarPedidosPorUsuario($id_usuario_actual);
             
             if (!empty($listaPedidos)):
@@ -106,9 +142,9 @@ include_once __DIR__ . '/../layouts/header.php';
                     <span style="font-weight: bold; color: #0284c7; font-size: 1.15rem;">Q.<?= number_format($ped['total'], 2); ?></span>
                 </div>
 
-                <!-- Información de Fecha -->
+                <!-- Información de Fecha Actual / Creación -->
                 <div style="font-size: 0.85rem; color: #4b5563; margin-bottom: 0.4rem;">
-                    <strong>Fecha:</strong> <?= $ped['fecha_creacion'] ?? $ped['fecha'] ?? 'N/D'; ?>
+                    <strong>Fecha:</strong> <?= $ped['fecha_creacion'] ?? $ped['fecha'] ?? date('Y-m-d H:i:s'); ?>
                 </div>
 
                 <!-- Información de Estado -->
@@ -119,7 +155,7 @@ include_once __DIR__ . '/../layouts/header.php';
 
                 <!-- Acciones y Enlaces de la Tarjeta -->
                 <div style="display: flex; flex-direction: column; gap: 0.5rem; border-top: 1px solid #f3f4f6; padding-top: 0.75rem; margin-top: auto;">
-                    <a href="<?= BASE_URL; ?>views/clientes/pedidos.php?id=<?= $ped['id_pedido']; ?>" style="font-size: 0.85rem; color: #0284c7; text-decoration: none; font-weight: 500;">Ver Detalles &rarr;</a>
+                    <a href="<?= BASE_URL; ?>views/clientes/estadoDetalle.php?id_pedido=<?= $ped['id_pedido']; ?>" style="font-size: 0.85rem; color: #0284c7; text-decoration: none; font-weight: 500;">Ver Detalles &rarr;</a>
 
                     <?php if (strtolower($ped['estado']) === 'completado'): ?>
                         <a href="<?= BASE_URL; ?>views/clientes/resenas.php?id_pedido=<?= $ped['id_pedido']; ?>" style="text-align: center; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 0.4rem; font-size: 0.85rem; border-radius: 4px; text-decoration: none; font-weight: 500; display: block;">⭐ Agregar Reseña</a>
@@ -138,8 +174,6 @@ include_once __DIR__ . '/../layouts/header.php';
         </div>
     <?php endif; ?>
 </main>
-
-<script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 
 <?php 
 // Incluir el pie de página centralizado

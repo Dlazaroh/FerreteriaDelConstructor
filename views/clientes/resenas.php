@@ -22,19 +22,23 @@ $resenas = $resenaController->index() ?? [];
 // Identificar si se pasó un id_pedido por GET para preseleccionar contexto si aplica
 $id_pedido_param = isset($_GET['id_pedido']) ? intval($_GET['id_pedido']) : null;
 
-// Obtener listados para los selectores (usuario actual logueado y productos disponibles)
+// Obtener conexión segura compatible con ambos métodos del sistema Database
 $database = new Database();
-$db = $database->getConnection();
+$db = method_exists($database, 'conectar') ? $database->conectar() : $database->getConnection();
 
-$id_usuario_actual = $_SESSION['id_usuario'] ?? $_SESSION['user_id'] ?? null;
-$nombre_usuario_actual = $_SESSION['nombre'] ?? 'Cliente';
+// Recuperación robusta del ID y Nombre del usuario autenticado (compatibilidad con múltiples llaves de sesión)
+$id_usuario_actual = $_SESSION['id_usuario'] ?? $_SESSION['user_id'] ?? $_SESSION['id'] ?? null;
+$nombre_usuario_actual = $_SESSION['nombre'] ?? $_SESSION['usuario_nombre'] ?? $_SESSION['usuario'] ?? $_SESSION['nombre_usuario'] ?? 'Cliente';
 
 $productos = [];
 if ($db) {
-    // Consulta para obtener productos
-    $stmtP = $db->query("SELECT id_producto, nombre FROM productos ORDER BY nombre ASC");
-    if ($stmtP) {
-        $productos = $stmtP->fetchAll(PDO::FETCH_ASSOC);
+    try {
+        $stmtP = $db->query("SELECT id_producto, nombre FROM productos ORDER BY nombre ASC");
+        if ($stmtP) {
+            $productos = $stmtP->fetchAll(PDO::FETCH_ASSOC);
+        }
+    } catch (Exception $e) {
+        $productos = [];
     }
 }
 
@@ -58,15 +62,15 @@ include_once __DIR__ . '/../layouts/header.php';
         <h3 style="margin-top: 0; color: #1f2937; margin-bottom: 1.5rem;">Escribe una Reseña</h3>
         <form action="<?= BASE_URL; ?>views/clientes/guardarResena.php" method="POST" id="form-resena">
             <!-- Campo oculto para registrar el usuario de la sesión actual de forma segura -->
-            <input type="hidden" name="id_usuario" value="<?= $id_usuario_actual; ?>">
+            <input type="hidden" name="id_usuario" value="<?= htmlspecialchars($id_usuario_actual); ?>">
             <?php if ($id_pedido_param): ?>
-                <input type="hidden" name="id_pedido" value="<?= $id_pedido_param; ?>">
+                <input type="hidden" name="id_pedido" value="<?= htmlspecialchars($id_pedido_param); ?>">
             <?php endif; ?>
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem;">
                 <div>
-                    <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Cliente:</label>
-                    <input type="text" value="<?= htmlspecialchars($nombre_usuario_actual); ?>" disabled style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; background: #f9fafb; color: #374151;">
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Cliente (Sesión Activa):</label>
+                    <input type="text" value="<?= htmlspecialchars($nombre_usuario_actual); ?>" disabled style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; background: #f9fafb; color: #374151; font-weight: 500;">
                 </div>
                 <div>
                     <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Nombre de Producto:</label>
@@ -125,8 +129,6 @@ include_once __DIR__ . '/../layouts/header.php';
         <a href="<?= BASE_URL; ?>views/clientes/index.php" style="text-decoration: none; padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 4px; color: #374151; background: white;">&larr; Volver al Catálogo</a>
     </div>
 </main>
-
-<script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 
 <?php 
 // Incluir el pie de página centralizado

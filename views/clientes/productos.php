@@ -5,9 +5,10 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // Incluir configuración de base de datos, modelo y controlador necesarios
-require_once __DIR__ . '/../config/Database.php';
-require_once __DIR__ . '/../models/Producto.php';
-require_once __DIR__ . '/../controllers/ProductosController.php';
+require_once __DIR__ . '/../../config/config.php';
+require_once __DIR__ . '/../../config/Database.php';
+require_once __DIR__ . '/../../models/Producto.php';
+require_once __DIR__ . '/../../controllers/ProductosController.php';
 
 $productosController = new ProductosController();
 
@@ -56,29 +57,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SESSION['tipo_usuario']) &&
         }
     }
 }
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ferretería del Constructor - Gestión y Catálogo de Productos</title>
-    <link rel="stylesheet" href="<?= BASE_URL; ?>assets/css/styles.css">
-</head>
-<body>
 
-    <header>
-        <div class="nav-container container">
-            <a href="../views/index.php" class="logo">Ferretería del Constructor</a>
-            <nav style="display: flex; gap: 1rem; align-items: center;">
-                <a href="productos.php" style="color: white; text-decoration: none;">Catálogo</a>
-                <a href="carrito.php" style="color: white; text-decoration: none;">Carrito (<span id="contador-carrito">0</span>)</a>
-                <?php if (isset($_SESSION['usuario'])): ?>
-                    <a href="productos.php?admin=true" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">Admin CRUD</a>
-                <?php endif; ?>
-            </nav>
-        </div>
-    </header>
+// Incluir la cabecera centralizada (header.php)
+include_once __DIR__ . '/../layouts/header.php';
+?>
 
     <main class="container" style="padding: 2rem 1rem;">
         <?= $mensaje_alerta; ?>
@@ -336,6 +318,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SESSION['tipo_usuario']) &&
         <?php endif; ?>
     </main>
 
-    <script src="../assets/js/app.js"></script>
+    <script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 </body>
 </html>

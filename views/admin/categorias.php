@@ -221,29 +221,8 @@ include_once __DIR__ . '/../layouts/header.php';
     </div>
 </div>
 
-<!-- Scripts de control visual -->
-<script>
-function toggleFormularioNuevaCategoria() {
-    const contenedor = document.getElementById('form-nueva-categoria');
-    if (contenedor.style.display === 'none') {
-        contenedor.style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-        contenedor.style.display = 'none';
-    }
-}
-
-function abrirModalEditarCategoria(categoria) {
-    document.getElementById('edit-cat-id').value = categoria.id_categoria;
-    document.getElementById('edit-cat-descripcion').value = categoria.descripcion;
-    
-    document.getElementById('modal-editar-categoria').style.display = 'flex';
-}
-
-function cerrarModalEditarCategoria() {
-    document.getElementById('modal-editar-categoria').style.display = 'none';
-}
-</script>
+<!-- Conexión con app.js general para el carrito -->
+<script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 
 <?php 
 // Incluir el pie de página centralizado

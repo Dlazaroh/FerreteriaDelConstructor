@@ -313,41 +313,8 @@ include_once __DIR__ . '/../layouts/header.php';
     </div>
 </div>
 
-<!-- Scripts de control visual -->
-<script>
-function toggleFormularioNuevo() {
-    const contenedor = document.getElementById('form-nuevo-container');
-    if (contenedor.style.display === 'none') {
-        contenedor.style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-        contenedor.style.display = 'none';
-    }
-}
-
-function abrirModalEditar(producto) {
-    document.getElementById('edit-id').value = producto.id_producto;
-    document.getElementById('edit-nombre').value = producto.nombre;
-    document.getElementById('edit-categoria').value = producto.id_categoria;
-    document.getElementById('edit-precio').value = producto.precio;
-    document.getElementById('edit-cantidad').value = producto.cantidad;
-    document.getElementById('edit-imagen-actual').value = producto.imagen || 'default.jpg';
-    document.getElementById('edit-descripcion').value = producto.descripcion || '';
-    
-    const labelImg = document.getElementById('current-img-label');
-    if (producto.imagen) {
-        labelImg.innerText = "Imagen actual: " + producto.imagen;
-    } else {
-        labelImg.innerText = "Sin imagen registrada.";
-    }
-
-    document.getElementById('modal-editar').style.display = 'flex';
-}
-
-function cerrarModalEditar() {
-    document.getElementById('modal-editar').style.display = 'none';
-}
-</script>
+<!-- Conexión con app.js general para el carrito -->
+<script src="<?= BASE_URL; ?>assets/js/app.js"></script>
 
 <?php 
 // Incluir el pie de página centralizado
